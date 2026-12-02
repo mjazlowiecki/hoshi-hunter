@@ -23,7 +23,11 @@ def save_seen(seen):
 def fetch(page, query):
     url = f"https://buyee.jp/item/search/query/{query}/category/{CATEGORY}?sort=end&order=d&translationType=98"
     page.goto(url, timeout=60000)
-    page.wait_for_selector("li.itemCard", timeout=30000)
+    try:
+        page.wait_for_selector("li.itemCard", timeout=30000)
+    except Exception:
+        page.screenshot(path=f"blad_{query[:5]}.png")
+        raise
     items = []
     for card in page.query_selector_all("li.itemCard"):
         a = card.query_selector(".itemCard__itemName a")
@@ -41,8 +45,11 @@ def main():
     seen = load_seen()
     first_run = not seen
     with sync_playwright() as p:
-        browser = p.chromium.launch(headless=True)
-        page = browser.new_page(locale="ja-JP")
+        browser = p.chromium.launch(headless=True, channel="chromium")
+        page = browser.new_page(
+            locale="ja-JP",
+            user_agent="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+        )
         while True:
             for q in SEARCHES:
                 try:
@@ -52,7 +59,8 @@ def main():
                         seen.add(aid)
                         if not first_run and any(k in title for k in KEYWORDS):
                             notify(aid, title)
-                            print("Wysłano:", title[:60])
+                            hit = [k for k in KEYWORDS if k in title]
+                            print("Wysłano:", hit, title[:60])
                 except Exception as e:
                     print("Błąd przy", q, e)
             save_seen(seen)
