@@ -1,0 +1,20 @@
+{
+  "searches": [
+    "AVS",
+    "T5",
+    "★ ホイール",
+    "SC4",
+    "Schwert"
+  ],
+  "include": [
+    "★",
+    "\\bT5\\b",
+    "モデル5",
+    "\\bAVS\\b"
+  ],
+  "exclude": [
+    "MONZA",
+    "ベンツ",
+    "BMW"
+  ]
+}
