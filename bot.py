@@ -1,4 +1,5 @@
 import os, json, time
+import re
 from dotenv import load_dotenv
 from discord_webhook import DiscordWebhook
 from playwright.sync_api import sync_playwright
@@ -6,9 +7,18 @@ from playwright.sync_api import sync_playwright
 load_dotenv()
 WEBHOOK = os.getenv("DISCORD_WEBHOOK_URL")
 
-SEARCHES = ["AVS", "T5", "★ ホイール"]
 CATEGORY = "2084195255"
-KEYWORDS = ["★", "T5", "モデル5", "AVS"]
+
+CFG = json.load(open("config.json", encoding="utf-8"))
+INC = [re.compile(p, re.I) for p in CFG["include"]]
+EXC = [re.compile(p, re.I) for p in CFG["exclude"]]
+
+def matches(title):
+    if any(p.search(title) for p in EXC):
+        return None
+    hits = [p.pattern for p in INC if p.search(title)]
+    return hits or None
+
 CHECK_EVERY = 300  # sekundy
 SEEN_FILE = "seen.json"
 
@@ -51,15 +61,17 @@ def main():
             user_agent="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
         )
         while True:
-            for q in SEARCHES:
+            for q in CFG["searches"]:
                 try:
                     for aid, title in fetch(page, q):
                         if aid in seen:
                             continue
                         seen.add(aid)
-                        if not first_run and any(k in title for k in KEYWORDS):
+                        if first_run:
+                            continue
+                        hit = matches(title)
+                        if hit:
                             notify(aid, title)
-                            hit = [k for k in KEYWORDS if k in title]
                             print("Wysłano:", hit, title[:60])
                 except Exception as e:
                     print("Błąd przy", q, e)
